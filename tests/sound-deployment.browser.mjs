@@ -40,7 +40,7 @@ try{
   assert((await page.evaluate(()=>manuscript.sound.recent)).some(e=>e.role==='touch'&&e.file.endsWith('.flac')));
   await page.screenshot({path:shots+'/desktop.png'});
   await page.click('#sound');await page.waitForFunction(()=>audioRms()<1e-6);
-  assert.equal(await page.locator('#sound').getAttribute('aria-label'),'Unmute sound');
+  assert.equal(await page.locator('#sound').getAttribute('aria-label'),'Turn sound on');
   await page.setViewportSize({width:390,height:844});
   await page.screenshot({path:shots+'/phone.png'});
   assert(await page.locator('#sound').isVisible());assert.deepEqual(failed,[]);assert.deepEqual(errors,[]);

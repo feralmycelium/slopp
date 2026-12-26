@@ -59,16 +59,16 @@ try{
   assert(!requests.some(url=>url.includes('/kit-a/')),'Sound must be available without fetching the retired original kit');
   await p.mouse.move(600,400);await p.mouse.down();await p.mouse.move(700,450,{steps:10});await p.mouse.up();await sleep(400);
   assert.equal(await p.evaluate(()=>window.__contexts),0,'No audio context may exist before the visitor starts sound.');
-  assert.equal(await p.locator('#sound').getAttribute('aria-label'),'Start sound');
+  assert.equal(await p.locator('#sound').getAttribute('aria-label'),'Turn sound on');
   passed.push('no audio context before the tap');
 
   await p.route('**/sound-assets/kit-b3/manifest.json',r=>r.fulfill({status:503,body:'down'}),{times:1});
   await press(p,'#sound');
   await p.waitForFunction(()=>!manuscript.sound.state.loading&&manuscript.sound.state.error,null,{timeout:60000});
-  assert.equal(await p.locator('#sound').getAttribute('aria-label'),'Start sound','A failed load must return to a retryable state.');
+  assert.equal(await p.locator('#sound').getAttribute('aria-label'),'Retry sound','A failed load must return to a retryable state.');
   await startSound(p);
   assert.equal(await p.evaluate(()=>window.__contexts),1);
-  assert.equal(await p.locator('#sound').getAttribute('aria-label'),'Mute sound');
+  assert.equal(await p.locator('#sound').getAttribute('aria-label'),'Turn sound off');
   const stale=await p.evaluate(()=>{const s=document.getElementById('status');return s.classList.contains('visible')?s.textContent:null;});
   assert(!/could not/i.test(stale??''),'Once sound works, the earlier failure message must be gone: '+stale);
   assert(await p.locator('#volume').isVisible()&&await p.locator('#sound-reset').isVisible());
@@ -185,7 +185,7 @@ try{
   await press(p,'#sound');
   await sleep(250);
   const mutedRms=await p.evaluate(()=>{let m=0;for(let i=0;i<20;i++)m=Math.max(m,window.__rms());return m;});
-  assert.equal(await p.locator('#sound').getAttribute('aria-label'),'Unmute sound');
+  assert.equal(await p.locator('#sound').getAttribute('aria-label'),'Turn sound on');
   assert(mutedRms<1e-4,'Muted output must be silent: '+mutedRms);
   await press(p,'#sound');
   assert.equal(await p.evaluate(()=>manuscript.sound.state.muted),false);
@@ -202,14 +202,14 @@ try{
   await retryContext.addInitScript(instrumentAudio);
   const rp=await retryContext.newPage();rp.on('pageerror',e=>errors.push(e.message));
   await rp.goto(base);await rp.waitForFunction(()=>window.manuscript?.ready);await rp.locator('#sound').waitFor({state:'visible'});
-  await rp.route('**/sound-assets/kit-b3/*.wav',r=>r.fulfill({status:503,body:'down'}));
+  await rp.route('**/sound-assets/kit-b3/*.flac',r=>r.fulfill({status:503,body:'down'}));
   await press(rp,'#sound');
   await rp.waitForFunction(()=>manuscript.sound.state.error&&!manuscript.sound.state.loading,null,{timeout:20000});
   const failed=await rp.evaluate(()=>({mode:manuscript.sound.state.mode,playing:manuscript.sound.playing,label:document.querySelector('#sound').getAttribute('aria-label')}));
   assert.equal(failed.playing,null,'A missing stem kit must not fall back to the retired sounds');
-  assert.equal(failed.label,'Start sound');
-  await rp.unroute('**/sound-assets/kit-b3/*.wav');
-  await rp.route('**/sound-assets/kit-b3/*.wav',async r=>{await sleep(800);await r.continue().catch(()=>{});});
+  assert.equal(failed.label,'Retry sound');
+  await rp.unroute('**/sound-assets/kit-b3/*.flac');
+  await rp.route('**/sound-assets/kit-b3/*.flac',async r=>{await sleep(800);await r.continue().catch(()=>{});});
   await press(rp,'#sound');
   assert.equal(await rp.evaluate(()=>manuscript.sound.state.loading),true);
   assert.equal(await rp.evaluate(()=>manuscript.sound.playing),null);
