@@ -349,6 +349,7 @@ document.querySelectorAll('[data-move]').forEach(button=>{
 });
 addEventListener('keydown',event=>{
   if(document.querySelector('dialog[open]')||event.target.matches('input'))return;
+  if(event.metaKey||event.ctrlKey||event.altKey)return;
   if(event.key==='Escape'&&world.state.making){closeDrawing();return;}
   if(event.key.toLowerCase()==='m'&&!event.repeat&&!world.state.making){make();return;}
   if(event.code==='Space'&&!event.repeat&&event.target.tagName!=='BUTTON'){event.preventDefault();$('pause').click();return;}

@@ -25,6 +25,9 @@ try{
   assert.deepEqual(await p.evaluate(()=>({position:manuscript.world.camera.position.toArray(),time:manuscript.world.state.time})),still);
   await p.locator('#world').focus();await p.keyboard.down('ArrowRight');await p.waitForTimeout(150);await p.keyboard.up('ArrowRight');
   assert((await p.evaluate(()=>manuscript.world.state.yaw))<0,'Keyboard turning must work while paused.');
+  const swallowed=await p.evaluate(()=>[['s',{metaKey:true}],['d',{ctrlKey:true}],['ArrowLeft',{altKey:true}],['m',{metaKey:true}],['w',{}]].map(([key,held])=>!document.body.dispatchEvent(new KeyboardEvent('keydown',{key,...held,bubbles:true,cancelable:true}))));
+  const making=await p.evaluate(()=>{manuscript.world.stopKeys();return manuscript.world.state.making;});
+  assert.deepEqual({swallowed,making},{swallowed:[false,false,false,false,true],making:false},'Browser shortcuts must reach the browser; plain movement keys still move.');
   await p.click('#elsewhere');await p.waitForFunction(()=>document.querySelector('#environment-name').textContent==='Soft geometry');
   await p.click('#make');assert.equal(await p.locator('[data-ink]').count(),4);
   await p.click('[data-ink="pink"]');await draw(p);await draw(p,560,460);await p.click('#undo');
