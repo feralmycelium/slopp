@@ -70,3 +70,12 @@ test("the home page carries canonical, social, structured and crawlable text", a
   expect(html).toMatch(/<noscript>.*shared world of moving drawings/s);
   expect(await readFile(new URL("../public/robots.txt", import.meta.url), "utf8")).toContain("Sitemap: https://sloppworld.com/sitemap.xml");
 });
+
+test("a database failure answers 503 and is never cached, so search engines come back", async () => {
+  const broken = { prepare: () => { throw new Error("down"); } };
+  for (const path of ["/sitemap.xml", `/d/${A}`]) {
+    const response = await handlePages(new Request(`http://world.test${path}`), broken);
+    expect(response.status).toBe(503);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  }
+});

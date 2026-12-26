@@ -10,11 +10,15 @@ const SITEMAP_LIMIT = 49000;
 const escape = (value) => String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const html = (body, status = 200) => new Response(body, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" } });
 
+const unavailable = () => new Response(null, { status: 503, headers: { "cache-control": "no-store" } });
+
 const sitemap = async (db) => {
   let marks = [];
   try {
     marks = (await db.prepare("SELECT id, created_at FROM marks WHERE hidden_at IS NULL ORDER BY seq DESC LIMIT ?").bind(SITEMAP_LIMIT).all()).results;
-  } catch {}
+  } catch {
+    return unavailable();
+  }
   const url = (loc, lastmod) => `<url><loc>${escape(loc)}</loc>${lastmod ? `<lastmod>${escape(lastmod.slice(0, 10))}</lastmod>` : ""}</url>`;
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[url(`${SITE}/`, marks[0]?.created_at), ...marks.map((m) => url(`${SITE}/d/${m.id}`, m.created_at))].join("\n")}\n</urlset>\n`;
   return new Response(body, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
@@ -48,7 +52,9 @@ const sharePage = async (db, id) => {
   let row = null;
   try {
     row = UUID.test(id) ? await db.prepare("SELECT id, created_at, payload FROM marks WHERE id = ? AND hidden_at IS NULL").bind(id).first() : null;
-  } catch {}
+  } catch {
+    return unavailable();
+  }
   if (!row) return html(page({ title: "slopp — this drawing is not here", description: "This drawing could not be found. The world of moving drawings is still open.", robots: "noindex", body: `<span class="eyebrow">SLOPP</span><h1>This drawing is not here.</h1><p>It may have drifted away. The rest of the world is still open.</p><a class="enter" href="/">Enter the world ↗</a>` }), 404);
   const payload = JSON.parse(row.payload);
   const place = ENVIRONMENTS.find((e) => e.id === payload.space?.environment)?.name;
