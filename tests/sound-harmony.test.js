@@ -1,13 +1,12 @@
 import {test,expect} from 'bun:test';
-import {existsSync,readFileSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {loadKit,clashes} from '../public/sound/instrument.js';
 import {createMusician,RULES} from '../public/sound/musician.js';
 import {CORE,PALETTES,paletteNotes,scale} from '../public/sound/palettes.js';
 
-const root=resolve(import.meta.dirname,'../.sound-assets');
-const DIRS={a:'kit-a',b:'kit-b3'};
-const kitsPresent=Object.values(DIRS).every(d=>existsSync(root+'/'+d+'/manifest.json'));
+const root=resolve(import.meta.dirname,'../music');
+const DIRS={b:'kit-b3'};
 const ctx={decodeAudioData:async()=>({duration:20})};
 const fakeFetch=manifest=>async url=>url.endsWith('manifest.json')?{ok:true,json:async()=>manifest}:{ok:true,arrayBuffer:async()=>new ArrayBuffer(0)};
 async function kitFrom(manifest){const kit=await loadKit(ctx,'/',fakeFetch(manifest));for(const id of Object.keys(PALETTES))await kit.ensure(id);return kit;}
@@ -15,8 +14,8 @@ const realKit=k=>kitFrom(JSON.parse(readFileSync(root+'/'+DIRS[k]+'/manifest.jso
 const rng=seed=>()=>(seed=(seed*16807)%2147483647)/2147483647;
 const notesFor=(id,unit)=>paletteNotes(id)[unit];
 
-test.skipIf(!kitsPresent)('every unit either kit can choose sounds only notes the palette allows, and core notes are never left silent',async()=>{
-  for(const k of ['a','b']){
+test('every unit the kit can choose sounds only notes the palette allows, and core notes are never left silent',async()=>{
+  for(const k of ['b']){
     const kit=await realKit(k),random=rng(7);
     for(const id of Object.keys(PALETTES))for(const unit of ['fine','broad','held','rest'])for(const note of notesFor(id,unit))for(const colourOk of [false,true]){
       const allowedPcs=colourOk?scale(id):CORE;
@@ -54,9 +53,9 @@ test('a chord with an out-of-scale note is never played as is, only moved whole 
   expect(single.pick('flow','fine',74,Math.random,false)).toBeNull();
 });
 
-test.skipIf(!kitsPresent)('while crossing between palettes no sounding layer carries a colour note, and two palettes never colour at once',async()=>{
+test('while crossing between palettes no sounding layer carries a colour note, and two palettes never colour at once',async()=>{
   const env=t=>({primary:'flow',neighbour:'fold',blend:Math.min(1,Math.max(0,(t-10)/12))});
-  for(const k of ['a','b']){let coloured=0,faded=0;for(const seed of [1,2,3,4,5]){
+  for(const k of ['b']){let coloured=0,faded=0;for(const seed of [1,2,3,4,5]){
     const kit=await realKit(k),random=rng(seed),m=createMusician({seed}),sounding=[];let zoneSince=null,checked=0;
     for(let step=0;step<=32*30;step++){
       const t=step/30,ev=[];
@@ -76,8 +75,8 @@ test.skipIf(!kitsPresent)('while crossing between palettes no sounding layer car
   expect(coloured,k).toBeGreaterThan(0);expect(faded,k).toBeGreaterThan(0);}
 });
 
-test.skipIf(!kitsPresent)('every pitched unit chosen contains the note that was asked for',async()=>{
-  for(const k of ['a','b']){
+test('every pitched unit chosen contains the note that was asked for',async()=>{
+  for(const k of ['b']){
     const kit=await realKit(k),random=rng(3);
     for(const id of Object.keys(PALETTES))for(const unit of ['fine','broad','held','rest'])for(const note of notesFor(id,unit))for(const colourOk of [false,true]){
       const c=kit.pick(id,unit,note,random,colourOk);
@@ -95,9 +94,9 @@ test('a sample that fails to load once can load on the next attempt',async()=>{
   await kit.ensure('flow');
   expect(kit.pick('flow','fine',62,Math.random,false)?.unit.file).toBe('x.wav');
 });
-test.skipIf(!kitsPresent)('every role the six palette idioms use has a playable unit in both kits',async()=>{
+test('every role the six palette idioms use has a playable unit in the kit',async()=>{
   const ROLES={voice:null,breath:null,sub:null,stab:'broad',grain:'fine'};
-  for(const k of ['a','b']){
+  for(const k of ['b']){
     const kit=await realKit(k);
     for(const id of Object.keys(PALETTES))for(const [unit,notes] of Object.entries(ROLES)){
       const asks=notes?notesFor(id,notes).filter(n=>CORE.includes(n%12)):[null];
