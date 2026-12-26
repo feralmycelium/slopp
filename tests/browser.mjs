@@ -9,7 +9,7 @@ const root=resolve(import.meta.dirname,'..'),tmp=await mkdtemp(tmpdir()+'/slop-b
 const server=spawn('bun',['tests/serve.js'],{cwd:root,env:{...process.env,TEST_DATABASE:tmp+'/test.sqlite'},stdio:'inherit'});
 let browser;
 const errors=[],base='http://127.0.0.1:8771';
-async function visit(context){const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base);await p.waitForFunction(()=>window.manuscript?.ready);return p;}
+async function visit(context){const p=await context.newPage();p.curationReads=0;p.on('request',r=>{if(r.url().endsWith('/curation.json'))p.curationReads++;});p.on('pageerror',e=>errors.push(e.message));await p.goto(base);await p.waitForFunction(()=>window.manuscript?.ready);return p;}
 async function draw(p,x=500,y=390){await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+180,y+60,{steps:20});await p.mouse.move(x+240,y-30,{steps:12});await p.mouse.up();}
 try{
   let ready=false;
@@ -52,6 +52,8 @@ try{
   assert.equal(found.traces,1,'Find immediately reveals the saved drawing for another visitor.');
   assert(found.points.every(([x,y,z])=>Math.abs(x)<.95&&Math.abs(y)<.95&&z>-1&&z<1),'Find frames the whole saved drawing inside the viewport.');
   await other.click('#surprise');await other.waitForFunction(()=>manuscript.state.items.length===2&&!manuscript.state.saving);
+  assert.equal(other.curationReads,1,'Publishing and polling must not read the curation choices again.');
+  assert.equal(await other.locator('#trace-count').textContent(),'2');
   await p.bringToFront();await p.waitForFunction(()=>manuscript.state.items.length===2,null,{timeout:10000});
   await p.reload();await p.waitForFunction(()=>manuscript.ready);assert.equal(await p.evaluate(()=>manuscript.state.items.length),2);
   await p.click('#about-toggle');assert.equal(await p.locator('#about').evaluate(e=>e.open),true);await p.keyboard.press('Escape');

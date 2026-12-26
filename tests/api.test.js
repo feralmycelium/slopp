@@ -309,3 +309,16 @@ test.each([1,-1])("painted bounds collide across distant anchor cells (%i)",asyn
   expect(results.map(r=>r.response.status).sort()).toEqual([201,409]);
   expect((await api('/api/world')).body.total).toBe(1);
 });
+
+test("a poll with nothing new returns no total and does not count the drawings", async () => {
+  await api("/api/marks", { method: "POST", body: JSON.stringify(mark("0f8fad5b-d9cb-469f-a165-70867728950e")) });
+  const first = (await api("/api/world")).body;
+  expect(first.total).toBe(1);
+
+  const statements = [];
+  const watched = { prepare: (sql) => { statements.push(sql); return db.prepare(sql); } };
+  const response = await handleApi(request(`/api/world?cursor=${first.cursor}`), watched);
+
+  expect(await response.json()).toEqual({ items: [], cursor: first.cursor, hasMore: false });
+  expect(statements.filter((sql) => sql.includes("COUNT"))).toEqual([]);
+});

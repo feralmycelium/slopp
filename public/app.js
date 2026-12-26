@@ -168,21 +168,27 @@ function closeDrawing(){
   saveDraft();world.finishDrawing();document.body.classList.remove('is-making');
   $('making').hidden=true;$('drawing-note').hidden=true;canvas.focus();
 }
-let curation={};
+let curation={},curationDue=0,worldStale=true;
 async function sync(){
   try{
-    const preferences=await fetch('/curation.json',{cache:'no-store'});
-    if(preferences.ok)curation=await preferences.json();
+    if(Date.now()>=curationDue){
+      const preferences=await fetch('/curation.json',{cache:'no-store'});
+      if(preferences.ok){
+        const next=await preferences.json();if(JSON.stringify(next)!==JSON.stringify(curation)){curation=next;worldStale=true;}
+        curationDue=Date.now()+300000;
+      }
+    }
     let more=true;
     while(more){
       const response=await fetch('/api/world?cursor='+state.cursor);
       if(!response.ok)throw new Error('connection');
       const data=await response.json(),ids=new Set(state.items.map(x=>x.id));
-      for(const item of data.items)if(!ids.has(item.id))state.items.push(item);
+      for(const item of data.items)if(!ids.has(item.id)){state.items.push(item);worldStale=true;}
       state.cursor=data.cursor;more=data.hasMore;
-      $('trace-count').textContent=data.total||'';
+      if(data.total!==undefined)$('trace-count').textContent=data.total||'';
     }
-    world.setItems(state.items,curation);state.ready=true;openLinkedTrace();
+    if(worldStale){world.setItems(state.items,curation);worldStale=false;}
+    state.ready=true;openLinkedTrace();
   }catch{state.ready=true;}
   invitation.start();
 }
@@ -216,8 +222,7 @@ async function publish(){
       world.state.speed=paceBeforeDrawing.speed;world.state.paused=paceBeforeDrawing.paused;
       paceBeforeDrawing=null;updateControls();
     }
-    $('trace-count').textContent=state.items.length;
-    toast('Yours, now part of everything.');sync();
+    toast('Yours, now part of everything.');
   }catch(error){state.saving=false;saveDraft();toast(error.message);updateDraft();}
   $('leave').innerHTML='Let it go <span>↗</span>';
 }
