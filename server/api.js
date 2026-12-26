@@ -162,8 +162,9 @@ const world = async (url, db) => {
     const result = await rows(db.prepare(`SELECT ${ITEM_FIELDS} FROM marks WHERE hidden_at IS NULL AND seq > ? ORDER BY seq ASC LIMIT ?`).bind(cursor, limit + 1));
     const hasMore = result.length > limit;
     const items = result.slice(0, limit).map(itemFromRow);
-    // Counting reads every drawing, so a poll that found nothing new skips it.
-    const total = !cursor || items.length ? (await db.prepare("SELECT COUNT(*) AS total FROM marks WHERE hidden_at IS NULL").bind().first()).total : undefined;
+    // Counting reads every drawing, so an idle poll that found nothing new skips it.
+    const skipCount = url.searchParams.get("idle") === "1" && cursor && !items.length;
+    const total = !skipCount ? (await db.prepare("SELECT COUNT(*) AS total FROM marks WHERE hidden_at IS NULL").bind().first()).total : undefined;
     return json({ items, cursor: items.at(-1)?.seq ?? cursor, hasMore, total });
   } catch {
     return unavailable();

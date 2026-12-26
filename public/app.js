@@ -171,7 +171,8 @@ function closeDrawing(){
 let curation={},curationDue=0,worldStale=true;
 async function sync(){
   try{
-    if(Date.now()>=curationDue){
+    const recount=Date.now()>=curationDue;
+    if(recount){
       const preferences=await fetch('/curation.json',{cache:'no-store'});
       if(preferences.ok){
         const next=await preferences.json();if(JSON.stringify(next)!==JSON.stringify(curation)){curation=next;worldStale=true;}
@@ -180,7 +181,7 @@ async function sync(){
     }
     let more=true;
     while(more){
-      const response=await fetch('/api/world?cursor='+state.cursor);
+      const response=await fetch('/api/world?cursor='+state.cursor+(recount?'':'&idle=1'));
       if(!response.ok)throw new Error('connection');
       const data=await response.json(),ids=new Set(state.items.map(x=>x.id));
       for(const item of data.items)if(!ids.has(item.id)){state.items.push(item);worldStale=true;}
