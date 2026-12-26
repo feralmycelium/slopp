@@ -15,7 +15,8 @@ try{
   let ready=false;
   for(let i=0;i<50;i++){try{if((await fetch(base+'/api/world')).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,100));}
   assert(ready,'The isolated test server must start.');
-  browser=await chromium.launch({headless:true});
+  // CI sets BROWSER_CHANNEL=chrome to use the Chrome already on GitHub's machines.
+  browser=await chromium.launch({headless:true,channel:process.env.BROWSER_CHANNEL});
   const a=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce'});
   const p=await visit(a);
   assert.equal(await p.locator('#pause').getAttribute('aria-pressed'),'true');
