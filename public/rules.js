@@ -3,7 +3,6 @@ export const RULES=Object.freeze({
   version:3,paper:'#f0e8d9',inks:INKS,
   maxStrokes:128,maxPoints:4096,maxStrokePoints:512,maxTraceSpan:1600,
   worldLimit:50000,clearance:72,cellSize:2400,maxTracesPerCell:18,
-  pen:{minWidth:.48,maxWidth:1.5,minGlyph:9,maxGlyph:24},
 });
 export const SEEDS=Object.freeze([
   {id:'original',title:'Untranslatable',x:-450,y:-600,w:900,h:1200},
