@@ -168,7 +168,7 @@ function closeDrawing(){
   saveDraft();world.finishDrawing();document.body.classList.remove('is-making');
   $('making').hidden=true;$('drawing-note').hidden=true;canvas.focus();
 }
-let curation={},curationDue=0,worldStale=true;
+let curation={},curationDue=0,worldStale=true,connected=false,slipped=false;
 async function sync(){
   try{
     const recount=Date.now()>=curationDue;
@@ -190,7 +190,8 @@ async function sync(){
     }
     if(worldStale){world.setItems(state.items,curation);worldStale=false;}
     state.ready=true;openLinkedTrace();
-  }catch{state.ready=true;}
+    connected=true;
+  }catch{state.ready=true;if(!connected&&!slipped){slipped=true;toast('The connection slipped. Trying again.');}}
   invitation.start();
 }
 let linkedTrace=new URLSearchParams(location.search).get('d');
